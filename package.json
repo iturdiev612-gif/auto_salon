@@ -1,0 +1,41 @@
+{
+  "name": "the-family-auto-react",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "vite --configLoader native",
+    "build": "node scripts/check-security.mjs && vite build --configLoader native",
+    "preview": "vite preview --configLoader native",
+    "test": "node --test tests/*.test.mjs",
+    "check:deployment": "node scripts/check-deployment.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write \"src/**/*.{js,jsx}\" \"server/**/*.js\" \"config/**/*.js\" \"api/**/*.js\" \"tests/**/*.mjs\" \"scripts/**/*.mjs\" \"*.{js,json,html}\"",
+    "format:check": "prettier --check \"src/**/*.{js,jsx}\" \"server/**/*.js\" \"config/**/*.js\" \"api/**/*.js\" \"tests/**/*.mjs\" \"scripts/**/*.mjs\" \"*.{js,json,html}\"",
+    "check:security": "node scripts/check-security.mjs",
+    "check": "npm run check:security && npm run lint && npm run format:check && npm test && npm run build"
+  },
+  "dependencies": {
+    "leaflet": "1.9.4",
+    "nodemailer": "10.6.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.10.1",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@vitejs/plugin-react": "^6.1.2",
+    "eslint": "10.15.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "globals": "17.14.0",
+    "jsdom": "29.1.1",
+    "prettier": "3.10.1",
+    "vite": "^8.3.4"
+  }
+}

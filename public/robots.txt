@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /admin
+Disallow: /owner/
+Disallow: /login
+Disallow: /register
+Disallow: /order
+Disallow: /tracking
+Disallow: /api/

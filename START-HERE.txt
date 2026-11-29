@@ -1,0 +1,66 @@
+The Family Auto — GitHub и Vercel
+
+1. Сначала распакуйте ZIP. Загрузите СОДЕРЖИМОЕ этой папки в корень репозитория GitHub.
+   package.json, package-lock.json и vercel.json должны находиться в корне.
+   Не загружайте node_modules, dist, .env.local, data и .vercel.
+   При обновлении старого репозитория сохраняйте его историю Git.
+   Не загружайте сам ZIP как единственный файл репозитория: Vercel его не распакует.
+   Проще использовать GitHub Desktop: скопируйте содержимое в локальную папку
+   репозитория, проверьте Changes, сделайте Commit и Push origin.
+   Если репозиторий новый — Publish repository (для продажи можно Private).
+   При загрузке через сайт GitHub добавляйте не более 100 файлов за один раз.
+   Обязательно передайте скрытые файлы .gitignore и .nvmrc.
+   В исходной папке правка OBSERVABILITY_CLIENT_CONFIG была не закоммичена:
+   один git push без Commit эту правку не отправляет.
+
+2. В Vercel выберите Add New > Project и импортируйте репозиторий.
+   Root Directory: корень проекта (если загружена вся папка — выберите её).
+   Framework Preset: Vite.
+   Node.js: 24.x.
+   Install Command: npm ci.
+   Build Command: npm run build.
+   Output Directory: dist.
+   Команды и framework уже указаны в vercel.json.
+   Удалите старые переопределения настроек, если они отличаются.
+
+3. Для рабочего каталога, аккаунтов и сохранения заявок подключите
+   Upstash Redis с REST API и добавьте в Settings > Environment Variables:
+   TFA_STORE_URL — REST URL базы (https://...).
+   TFA_STORE_TOKEN — REST token базы.
+   JWT_SECRET — случайная строка от 32 символов.
+   ADMIN_EMAIL — ваша почта владельца.
+   ADMIN_BOOTSTRAP_SECRET — ваш секретный код первичной настройки.
+   Стандартные UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN также подходят.
+   Выберите Production, а при необходимости тестирования — и Preview.
+   Отдельная база для Preview защитит рабочие данные от тестовых изменений.
+   Ключи задавайте в Vercel, без префикса VITE_, не в GitHub и не в коде.
+
+4. Нажмите Deploy. После изменения переменных выполните Redeploy.
+   Откройте /owner/setup для создания первого аккаунта владельца.
+   Для восстановления паролей дополнительно настройте SMTP или Resend
+   по OWNER_SETUP.md. OAuth, Telegram, Cloudinary и карты необязательны.
+
+Локально (Node.js 24):
+   npm ci
+   npm run dev
+
+Проверка:
+   npm run build
+   npm run check:deployment -- https://ваш-сайт.vercel.app
+Последняя команда проверяет также аккаунт владельца и почту; отсутствие
+настроенной почты не означает, что сборка или публикация завершились ошибкой.
+
+Исправлено:
+- Правило data/ в .vercelignore заменено на /data/: приватные данные
+  в корне исключены, а необходимые исходники src/data/ передаются на Vercel.
+- Воспроизведена ошибка сборки при VITE_VERCEL_ENV и VITE_VERCEL_URL.
+- Разрешены документированные служебные переменные Vercel.
+  Включена локальная правка VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG,
+  которая отсутствовала в последнем Git-коммите исходной папки.
+  Секретные и неизвестные VITE_ переменные по-прежнему отклоняются.
+- Зафиксирована Node.js 24, явно указаны Vite и чистая установка npm ci.
+- Добавлены исключения служебных файлов для Git и загрузки через Vercel CLI.
+- Дизайн, страницы и бизнес-логика сайта не изменялись.
+
+Это подготовленный проект. В аккаунты GitHub и Vercel он не опубликован.
+Локальные аккаунты и данные из старого data/store.json не переносятся сами.

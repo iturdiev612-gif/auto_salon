@@ -1,0 +1,12 @@
+.git/
+.vercel/
+node_modules/
+.vite-cache/
+.vite-cache-tests/
+dist/
+/data/
+.env
+.env.*
+!.env.example
+coverage/
+*.log

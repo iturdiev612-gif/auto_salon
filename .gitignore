@@ -1,0 +1,14 @@
+node_modules/
+.vercel/
+.vite-cache/
+dist/
+.env
+.env.*
+!.env.example
+/data/
+.vite-cache-tests/
+coverage/
+*.log
+*.pem
+*.key
+*.p12
