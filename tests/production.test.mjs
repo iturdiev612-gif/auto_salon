@@ -126,6 +126,83 @@ test('missing persistent storage gives friendly errors and truthful health', asy
   }
 });
 
+test('an unconfigured production catalog serves labelled samples through rewritten API routes', async () => {
+  const keys = [
+    'NODE_ENV',
+    'TFA_STORE_URL',
+    'TFA_STORE_TOKEN',
+    'UPSTASH_REDIS_REST_URL',
+    'UPSTASH_REDIS_REST_TOKEN',
+    'KV_REST_API_URL',
+    'KV_REST_API_TOKEN',
+  ];
+  const before = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  const originalError = console.error;
+  console.error = () => {};
+  setLocalStoreAdapter(null);
+  try {
+    keys.forEach((key) => delete process.env[key]);
+    process.env.NODE_ENV = 'production';
+    const result = await request('router?path=cars');
+    assert.equal(result.status, 200);
+    assert.equal(result.headers['X-Catalog-Source'], 'sample');
+    assert.equal(result.data.length, 28);
+    assert.ok(result.data.every((car) => car.isDemo === true));
+    assert.ok(result.data.every((car) => !('purchaseCost' in car)));
+    const health = (await request('health')).data;
+    assert.equal(health.catalog, true);
+    assert.equal(health.catalogSource, 'sample');
+    assert.equal(health.inquiries, false);
+    assert.equal(health.ready, false);
+    assert.equal((await request('cars', { brand: 'Test' })).status, 503);
+    // An incomplete configuration must be fixed, not silently replaced by demos.
+    process.env.TFA_STORE_URL = 'https://store.example.test';
+    assert.equal((await request('cars')).status, 503);
+    assert.equal((await request('health')).data.catalogSource, 'unavailable');
+  } finally {
+    for (const key of keys) {
+      if (before[key] === undefined) delete process.env[key];
+      else process.env[key] = before[key];
+    }
+    console.error = originalError;
+    fresh();
+  }
+});
+
+test('a configured inventory keeps owner data and never replaces an outage with samples', async () => {
+  fresh();
+  store.cars = [{ ...store.cars[0], isDemo: false, price: 45678 }];
+  const result = await request('cars');
+  assert.equal(result.headers['X-Catalog-Source'], 'inventory');
+  assert.equal(result.data.length, 1);
+  assert.equal(result.data[0].price, 45678);
+  assert.equal(result.data[0].isDemo, false);
+  store.cars = [];
+  assert.deepEqual((await request('cars')).data, []);
+  const before = process.env.NODE_ENV;
+  const originalError = console.error;
+  process.env.NODE_ENV = 'production';
+  console.error = () => {};
+  setLocalStoreAdapter({
+    read: async () => {
+      throw Error('test storage outage');
+    },
+  });
+  try {
+    const failed = await request('cars');
+    assert.equal(failed.status, 500);
+    assert.equal(failed.headers['Cache-Control'], 'no-store');
+    const health = (await request('health')).data;
+    assert.equal(health.catalog, false);
+    assert.equal(health.catalogSource, 'unavailable');
+  } finally {
+    if (before === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = before;
+    console.error = originalError;
+    fresh();
+  }
+});
+
 test('contact and service enquiries persist before success and are private to the owner', async () => {
   fresh();
   const first = await request('contact', { name: 'Test lead', phone: customer.phone });

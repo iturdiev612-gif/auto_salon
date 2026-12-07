@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { reply } from '../http.js';
-import { saveStore } from '../store.js';
+import { getCatalog, saveStore, usesSampleCatalog } from '../store.js';
 import { requireUser } from '../auth.js';
 import { publicCar } from '../runtime.js';
 import { validMoney, validImage } from '../validation.js';
@@ -8,8 +8,10 @@ import { editableCarFields } from '../inventory.js';
 
 export async function handleCatalog({ req, res, method, body, store, route, parts }) {
   if (method === 'GET' && route === 'cars') {
+    const cars = await getCatalog();
     res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
-    return reply(res, 200, store.cars.map(publicCar));
+    res.setHeader('X-Catalog-Source', usesSampleCatalog() ? 'sample' : 'inventory');
+    return reply(res, 200, cars.map(publicCar));
   }
   if (method === 'GET' && route === 'admin/cars') {
     if (!requireUser(req, res, true, store)) return;

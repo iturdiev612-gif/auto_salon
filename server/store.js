@@ -9,6 +9,26 @@ export function setLocalStoreAdapter(adapter) {
 export function hasLocalStore() {
   return Boolean(localStoreAdapter);
 }
+// Only an unconfigured installation may show samples. A failed configured store
+// must stay unavailable rather than replacing the owner's inventory with demos.
+export function usesSampleCatalog() {
+  return (
+    process.env.NODE_ENV === 'production' &&
+    !hasLocalStore() &&
+    ![
+      'TFA_STORE_URL',
+      'TFA_STORE_TOKEN',
+      'UPSTASH_REDIS_REST_URL',
+      'UPSTASH_REDIS_REST_TOKEN',
+      'KV_REST_API_URL',
+      'KV_REST_API_TOKEN',
+    ].some((key) => process.env[key])
+  );
+}
+export async function getCatalog() {
+  if (usesSampleCatalog()) return structuredClone(seedCars);
+  return (await getStore()).cars;
+}
 function freshStore() {
   return {
     cars: structuredClone(seedCars),

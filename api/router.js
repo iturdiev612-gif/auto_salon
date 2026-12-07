@@ -1,6 +1,6 @@
 // API entry point: transport checks, shared limits, then domain-specific handlers.
 import { ServiceError, runtimeStatus, requireSigning } from '../server/runtime.js';
-import { getStore, hasLocalStore, redisCommand } from '../server/store.js';
+import { getStore, hasLocalStore, redisCommand, usesSampleCatalog } from '../server/store.js';
 export { setLocalStoreAdapter } from '../server/store.js';
 import { effectiveRole } from '../server/auth.js';
 import { mailConfigured } from '../server/mail.js';
@@ -58,7 +58,8 @@ async function handleRequest(req, res) {
       }
       return reply(res, 200, {
         ready: storage && status.signing && ownerReady,
-        catalog: storage,
+        catalog: storage || usesSampleCatalog(),
+        catalogSource: storage ? 'inventory' : usesSampleCatalog() ? 'sample' : 'unavailable',
         inquiries: storage,
         accounts: storage && status.signing,
         owner: storage && ownerReady,
@@ -77,6 +78,8 @@ async function handleRequest(req, res) {
       requireSigning();
     if (body.password && (typeof body.password !== 'string' || body.password.length > 128))
       return reply(res, 400, { error: 'Пароль должен содержать не более 128 символов' });
+    if (method === 'GET' && route === 'cars')
+      return await handleCatalog({ req, res, method, body, route, parts });
     const store = await getStore();
     const context = { req, res, method, body, store, route, parts };
     if (route === 'auth' || route.startsWith('auth/') || route === 'me')

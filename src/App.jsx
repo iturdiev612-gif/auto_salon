@@ -148,8 +148,12 @@ export default function App() {
     };
   }, [menu, modal]);
   const refreshCars = async () => {
+    setLoading(true);
     try {
-      setCars(await api('/api/cars'));
+      const loaded = await api('/api/cars');
+      if (!Array.isArray(loaded))
+        throw new Error('Не удалось прочитать каталог. Повторите загрузку.');
+      setCars(loaded);
       setApiError('');
     } catch (error) {
       setApiError(error.message);
@@ -850,7 +854,7 @@ export default function App() {
           </div>
           <div className="hero-side-label">DRIVE SOMETHING EXTRAORDINARY</div>
         </section>
-        <section className="catalog section-wrap" id="catalog">
+        <section className="catalog section-wrap" id="catalog" aria-busy={loading}>
           <div className="section-top">
             <div>
               <span className="eyebrow">
@@ -1095,8 +1099,9 @@ export default function App() {
                       ? ' Показаны ранее загруженные данные; наличие и цену уточните у менеджера.'
                       : ' Повторите загрузку или свяжитесь с автосалоном.'}
                   </p>
-                  <button type="button" onClick={refreshCars}>
-                    Повторить загрузку
+                  <p>{apiError}</p>
+                  <button type="button" onClick={refreshCars} disabled={loading}>
+                    {loading ? 'Загрузка…' : 'Повторить загрузку'}
                   </button>
                 </div>
               )}
@@ -1233,7 +1238,7 @@ export default function App() {
                     </small>
                   </nav>
                 </CatalogSlideshow>
-              ) : (
+              ) : apiError ? null : (
                 <div className="empty-results">{t.noCars}</div>
               )}
             </>

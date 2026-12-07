@@ -12,14 +12,17 @@ try {
   if (!response.ok || !('ready' in data))
     throw Error('Проверка состояния недоступна. Сначала опубликуйте обновлённый код.');
   for (const [key, label] of [
-    ['catalog', 'Каталог и база'],
+    ['catalog', 'Показ карточек каталога'],
     ['inquiries', 'Сохранение обращений'],
     ['accounts', 'Аккаунты'],
     ['owner', 'Доступ владельца'],
     ['passwordReset', 'Почтовое восстановление'],
   ])
     console.log(`${data[key] ? 'OK' : 'НУЖНА НАСТРОЙКА'}: ${label}`);
-  if (!data.catalog) console.log('Проверьте TFA_STORE_URL / TFA_STORE_TOKEN и доступность базы.');
+  if (data.catalogSource === 'sample')
+    console.log('Каталог демонстрационный. Для реального наличия подключите постоянную базу.');
+  if (!data.catalog || !data.inquiries)
+    console.log('Проверьте TFA_STORE_URL / TFA_STORE_TOKEN и доступность базы.');
   if (!data.accounts) console.log('Проверьте JWT_SECRET: случайная строка длиной от 32 символов.');
   if (!data.owner)
     console.log(
